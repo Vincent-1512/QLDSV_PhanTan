@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # 1. Database Bản Gốc
+  sql-goc:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    ports:
+      - "1433:1433"
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=@Dat1512
+    # Máy Windows chạy image này rất mượt
+
+  # 2. Database Bản Sao
+  sql-sao:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    ports:
+      - "1434:1433"
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=@Dat1512
+
+  # 3. Backend (Node.js)
+  backend:
+    build: ./qldsv-server
+    ports:
+      - "3000:3000"
+    depends_on:
+      - sql-goc
+      - sql-sao
+    environment:
+      - DB_SERVER_GOC=sql-goc # Tự động map IP trong mạng Docker
+      - DB_SERVER_SAO=sql-sao
+      - DB_USER=sa
+      - DB_PASS=@Dat1512
+
+  # 4. Frontend (React/Vite)
+  frontend:
+    build: ./qldsv-client
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
